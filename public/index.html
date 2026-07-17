@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Farmer Walk Tracker</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0NSIgZmlsbD0iI2Y5NzMxNiIvPjx0ZXh0IHg9IjUwIiB5PSI2NSIgZm9udC1zaXplPSI1MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhMWEyZSI+4o+xPC90ZXh0Pjwvc3ZnPg==">
+<style>
+  :root{
+    --bg:#1a1a2e;--bg-card:#22223a;--bg-card2:#26264a;
+    --accent:#f97316;--text:#f0f0f5;--text-dim:#a0a0b8;
+    --success:#22c55e;--danger:#ef4444;--border:#33334f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;min-height:100vh;}
+  .app{max-width:700px;margin:0 auto;padding:12px 12px 40px;}
+  header{text-align:center;padding:16px 0 8px;}
+  header h1{font-size:22px;margin:0;}
+  header p{color:var(--text-dim);font-size:13px;margin:4px 0 0;}
+  .tabs{display:flex;gap:8px;margin:16px 0;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:10;}
+  .tab-btn{flex:1;padding:14px 8px;min-height:48px;border:none;border-radius:12px;background:var(--bg-card);color:var(--text-dim);font-size:15px;font-weight:600;cursor:pointer;}
+  .tab-btn.active{background:var(--accent);color:#1a1a2e;}
+  .panel{display:none;} .panel.active{display:block;}
+  .card{background:var(--bg-card);border-radius:16px;padding:16px;margin-bottom:16px;border:1px solid var(--border);}
+  .card h2{font-size:15px;margin:0 0 12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;}
+  button{font-family:inherit;cursor:pointer;}
+  .btn{width:100%;min-height:52px;border:none;border-radius:12px;font-size:17px;font-weight:700;background:var(--accent);color:#1a1a2e;transition:transform .1s,opacity .2s;}
+  .btn:active{transform:scale(.97);} .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .btn-secondary{background:var(--bg-card2);color:var(--text);border:1px solid var(--border);}
+  .btn-success{background:var(--success);color:#06210f;}
+  .btn-row{display:flex;gap:10px;margin-top:10px;} .btn-row .btn{margin-top:0;}
+  .session-status{text-align:center;color:var(--text-dim);font-size:14px;margin-bottom:10px;min-height:20px;}
+  .session-status b{color:var(--accent);}
+  .timer-display{font-size:64px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0 16px;color:var(--accent);text-shadow:0 0 20px rgba(249,115,22,.3);}
+  .timer-controls{display:flex;gap:10px;} .timer-controls .btn{min-height:56px;font-size:20px;}
+  label{display:block;font-size:13px;color:var(--text-dim);margin-bottom:6px;margin-top:12px;}
+  input[type=text],input[type=number],input[type=date],select,textarea{width:100%;min-height:48px;padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card2);color:var(--text);font-size:16px;}
+  select{appearance:none;} textarea{min-height:60px;resize:vertical;font-family:inherit;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  th{color:var(--text-dim);font-weight:600;font-size:12px;}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700;}
+  .badge-cours{background:rgba(249,115,22,.2);color:var(--accent);}
+  .badge-termine{background:rgba(34,197,94,.2);color:var(--success);}
+  .row-actions{display:flex;gap:6px;}
+  .icon-btn{min-width:36px;min-height:36px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card2);color:var(--text);font-size:15px;}
+  .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+  .stat-box{background:var(--bg-card2);border-radius:12px;padding:12px 8px;text-align:center;}
+  .stat-box .val{font-size:20px;font-weight:800;color:var(--accent);}
+  .stat-box .lbl{font-size:11px;color:var(--text-dim);margin-top:2px;}
+  .chart-wrap{position:relative;}
+  .chart-legend{display:flex;justify-content:center;gap:16px;font-size:11px;color:var(--text-dim);margin-top:4px;}
+  .chart-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+  .chart-tooltip{position:absolute;display:none;background:rgba(15,15,30,.95);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--text);pointer-events:none;z-index:20;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.4);}
+  .chart-tooltip .tt-date{color:var(--text-dim);font-size:11px;margin-bottom:4px;}
+  .chart-tooltip .tt-row{display:flex;align-items:center;gap:6px;margin-top:2px;}
+  .chart-tooltip .tt-dot{width:7px;height:7px;border-radius:50%;display:inline-block;}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--success);color:#06210f;padding:12px 22px;border-radius:30px;font-weight:700;font-size:14px;opacity:0;transition:all .3s;pointer-events:none;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.3);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;align-items:center;justify-content:center;padding:16px;}
+  .modal-overlay.show{display:flex;}
+  .modal{background:var(--bg-card);border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:85vh;overflow-y:auto;border:1px solid var(--border);}
+  .modal h3{margin:0 0 10px;font-size:17px;}
+  .empty-state{text-align:center;color:var(--text-dim);padding:30px 10px;font-size:14px;}
+  .field-2col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>&#127947; Farmer Walk Tracker</h1>
+    <p>Suivi de tes s&eacute;ances &mdash; donn&eacute;es stock&eacute;es en base</p>
+  </header>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="session">&#9201; Session</button>
+    <button class="tab-btn" data-tab="progression">&#128202; Progression</button>
+  </div>
+
+  <!-- SESSION -->
+  <div class="panel active" id="panel-session">
+    <div class="card" id="no-session-card" style="display:none;">
+      <h2>Aucune s&eacute;ance en cours</h2>
+      <div class="session-status">D&eacute;marre une nouvelle s&eacute;ance pour commencer.</div>
+      <button class="btn" id="btn-new-session">&#128196; Nouvelle s&eacute;ance</button>
+    </div>
+    <div id="active-session-block" style="display:none;">
+      <div class="card">
+        <div class="session-status">S&eacute;ance <b id="cur-session-id">&mdash;</b> &middot; <span id="cur-session-date">&mdash;</span> &middot; <span id="cur-session-poids">24</span> kg</div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="btn-resume-choice-new">&#128196; Nouvelle</button>
+          <button class="btn btn-secondary" id="btn-finish-session">&#127937; Terminer</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Chronom&egrave;tre &mdash; <span id="next-serie-label">S&eacute;rie 1</span></h2>
+        <div class="timer-display" id="timer-display">00:00</div>
+        <div class="timer-controls">
+          <button class="btn" id="btn-timer-start">&#9654; D&eacute;marrer</button>
+          <button class="btn btn-secondary" id="btn-timer-pause" disabled>&#9208; Pause</button>
+          <button class="btn btn-secondary" id="btn-timer-reset">&#128260; Reset</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Enregistrer la s&eacute;rie</h2>
+        <label>Dur&eacute;e</label>
+        <input type="text" id="input-duree" placeholder="ex: 1min14 ou 74s">
+        <div class="field-2col">
+          <div><label>Poids (kg)</label><input type="number" id="input-poids" value="24" min="1" max="200"></div>
+          <div><label>S&eacute;rie</label>
+            <select id="select-serie">
+              <option value="0">S&eacute;rie 1</option>
+              <option value="1">S&eacute;rie 2</option>
+              <option value="2">S&eacute;rie 3</option>
+              <option value="3">S&eacute;rie 4</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-success" id="btn-save-serie" style="margin-top:14px;">&#9989; Enregistrer la s&eacute;rie</button>
+      </div>
+      <div class="card">
+        <h2>S&eacute;ance du jour</h2>
+        <div class="table-wrap">
+          <table><thead><tr><th>ID</th><th>Poids</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>Statut</th></tr></thead>
+          <tbody id="today-summary-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROGRESSION -->
+  <div class="panel" id="panel-progression">
+    <div class="card">
+      <div class="stats-grid">
+        <div class="stat-box"><div class="val" id="stat-count">0</div><div class="lbl">S&eacute;ances</div></div>
+        <div class="stat-box"><div class="val" id="stat-best">&mdash;</div><div class="lbl">Meilleure S1</div></div>
+        <div class="stat-box"><div class="val" id="stat-last">&mdash;</div><div class="lbl">Derni&egrave;re s&eacute;ance</div></div>
+      </div>
+      <a href="/api/export.csv" download class="btn btn-secondary" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">&#128228; Exporter CSV</a>
+    </div>
+    <div class="card">
+      <h2>Courbe de progression</h2>
+      <div class="chart-wrap" style="background:var(--bg-card2);border-radius:12px;padding:12px 8px 6px;">
+        <canvas id="progress-chart" height="180"></canvas>
+        <div class="chart-tooltip" id="chart-tooltip"></div>
+      </div>
+      <div class="chart-legend">
+        <span><i class="dot" style="background:#f97316;"></i> S&eacute;rie 1</span>
+        <span><i class="dot" style="background:#22c55e;"></i> S&eacute;rie 2</span>
+        <span><i class="dot" style="background:#3b82f6;"></i> S&eacute;rie 3</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Historique</h2>
+      <div class="table-wrap">
+        <table><thead><tr><th>Date</th><th>N&deg;</th><th>Poids</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>Notes</th><th>Statut</th><th></th></tr></thead>
+        <tbody id="progression-body"></tbody></table>
+      </div>
+      <div class="empty-state" id="progression-empty" style="display:none;">Aucune s&eacute;ance enregistr&eacute;e.</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3>&#9999; Modifier la s&eacute;ance</h3>
+    <input type="hidden" id="edit-id">
+    <label>Date</label><input type="date" id="edit-date">
+    <label>Poids (kg)</label><input type="number" id="edit-poids" min="1" max="200">
+    <div class="field-2col">
+      <div><label>S&eacute;rie 1</label><input type="text" id="edit-s1"></div>
+      <div><label>S&eacute;rie 2</label><input type="text" id="edit-s2"></div>
+    </div>
+    <div class="field-2col">
+      <div><label>S&eacute;rie 3</label><input type="text" id="edit-s3"></div>
+      <div><label>S&eacute;rie 4</label><input type="text" id="edit-s4"></div>
+    </div>
+    <label>Statut</label>
+    <select id="edit-statut"><option value="En cours">En cours</option><option value="Termin&eacute;e">Termin&eacute;e</option></select>
+    <label>Notes</label><textarea id="edit-notes"></textarea>
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn btn-secondary" id="btn-cancel-edit">Annuler</button>
+      <button class="btn btn-success" id="btn-save-edit">&#128190; Sauvegarder</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+var sessions=[];
+var timerInterval=null,timerSeconds=0,timerRunning=false;
+var chartPoints=[],chartHoverRadius=10;
+
+function todayISO(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+function parseDuration(input){
+  var str=String(input||'').trim().toLowerCase().replace(/\s+/g,'');
+  if(!str)return 0;
+  var m;
+  m=str.match(/^(\d+):(\d+)$/);if(m)return parseInt(m[1],10)*60+parseInt(m[2],10);
+  m=str.match(/^(\d+)min(\d+)?s?$/);if(m)return parseInt(m[1],10)*60+(m[2]?parseInt(m[2],10):0);
+  m=str.match(/^(\d+)m(\d+)?s?$/);if(m)return parseInt(m[1],10)*60+(m[2]?parseInt(m[2],10):0);
+  m=str.match(/^(\d+)s$/);if(m)return parseInt(m[1],10);
+  m=str.match(/^(\d+)$/);if(m)return parseInt(m[1],10);
+  return 0;
+}
+function fmtMMSS(s){var m=Math.floor(s/60),sec=s%60;return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');}
+function fmtDur(s){var m=Math.floor(s/60),sec=s%60;return m>0?m+'min'+String(sec).padStart(2,'0'):sec+'s';}
+
+function showToast(msg,err){
+  var t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=err?'var(--danger)':'var(--success)';
+  t.style.color=err?'#fff':'#06210f';
+  t.classList.add('show');
+  if(navigator.vibrate)navigator.vibrate(80);
+  setTimeout(function(){t.classList.remove('show');},2400);
+}
+
+// ── API ──────────────────────────────────────────────────────────────────────
+async function api(method,path,body){
+  var opts={method:method,headers:{}};
+  if(body){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
+  var r=await fetch(path,opts);
+  if(!r.ok){var e=await r.json().catch(()=>({}));throw new Error(e.error||r.statusText);}
+  return r.status===204?null:r.json();
+}
+
+async function loadSessions(){sessions=await api('GET','/api/sessions');}
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='progression')renderProgression();
+  });
+});
+
+// ── SESSION ───────────────────────────────────────────────────────────────────
+function getCurrentSession(){
+  var today=todayISO();
+  for(var i=sessions.length-1;i>=0;i--){
+    if(sessions[i].statut==='En cours'&&sessions[i].date===today)return sessions[i];
+  }
+  return null;
+}
+
+document.getElementById('btn-new-session').addEventListener('click',async function(){
+  try{
+    var s=await api('POST','/api/sessions',{date:todayISO(),poids:24,series:['','','',''],notes:'',statut:'En cours'});
+    sessions.unshift(s);
+    renderSessionTab();
+    showToast('&#128196; Nouvelle séance créée : '+s.id);
+  }catch(e){showToast('Erreur : '+e.message,true);}
+});
+
+document.getElementById('btn-resume-choice-new').addEventListener('click',async function(){
+  if(!confirm('Créer une nouvelle séance ?'))return;
+  try{
+    var s=await api('POST','/api/sessions',{date:todayISO(),poids:24,series:['','','',''],notes:'',statut:'En cours'});
+    sessions.unshift(s);
+    renderSessionTab();
+    showToast('Nouvelle séance : '+s.id);
+  }catch(e){showToast('Erreur : '+e.message,true);}
+});
+
+document.getElementById('btn-finish-session').addEventListener('click',async function(){
+  var cur=getCurrentSession();
+  if(!cur)return;
+  try{
+    var updated=await api('PUT','/api/sessions/'+cur.id,{statut:'Terminée'});
+    Object.assign(cur,updated);
+    renderSessionTab();
+    showToast('&#127937; Séance terminée !');
+  }catch(e){showToast('Erreur : '+e.message,true);}
+});
+
+// ── TIMER ─────────────────────────────────────────────────────────────────────
+var btnStart=document.getElementById('btn-timer-start');
+var btnPause=document.getElementById('btn-timer-pause');
+var btnReset=document.getElementById('btn-timer-reset');
+var timerDisplay=document.getElementById('timer-display');
+
+function updateTimerDisplay(){timerDisplay.textContent=fmtMMSS(timerSeconds);}
+
+btnStart.addEventListener('click',function(){
+  if(timerRunning)return;
+  timerRunning=true;btnStart.textContent='Reprendre';btnStart.disabled=true;btnPause.disabled=false;
+  timerInterval=setInterval(function(){timerSeconds++;updateTimerDisplay();},1000);
+});
+btnPause.addEventListener('click',function(){
+  if(!timerRunning)return;
+  timerRunning=false;clearInterval(timerInterval);btnStart.disabled=false;btnPause.disabled=true;
+  document.getElementById('input-duree').value=fmtDur(timerSeconds);
+});
+btnReset.addEventListener('click',function(){
+  timerRunning=false;clearInterval(timerInterval);timerSeconds=0;updateTimerDisplay();
+  btnStart.disabled=false;btnStart.textContent='&#9654; Démarrer';btnPause.disabled=true;
+});
+
+// ── SAVE SERIE ────────────────────────────────────────────────────────────────
+document.getElementById('btn-save-serie').addEventListener('click',async function(){
+  var cur=getCurrentSession();
+  if(!cur){showToast('Aucune séance en cours',true);return;}
+  var duree=document.getElementById('input-duree').value.trim();
+  if(!duree){showToast('Renseigne une durée',true);return;}
+  var poids=parseInt(document.getElementById('input-poids').value,10)||24;
+  var idx=parseInt(document.getElementById('select-serie').value,10);
+  var newSeries=cur.series.slice();
+  newSeries[idx]=duree;
+  try{
+    var updated=await api('PUT','/api/sessions/'+cur.id,{poids:poids,series:newSeries});
+    Object.assign(cur,updated);
+    showToast('&#9989; Série '+(idx+1)+' enregistrée !');
+    document.getElementById('input-duree').value='';
+    btnReset.click();
+    renderSessionTab();
+  }catch(e){showToast('Erreur : '+e.message,true);}
+});
+
+function updateNextSerieSelector(s){
+  var sel=document.getElementById('select-serie');
+  var next=0;
+  for(var i=0;i<4;i++){if(!s.series[i]){next=i;break;}next=i;}
+  sel.value=String(next);
+  document.getElementById('next-serie-label').textContent='Série '+(next+1);
+}
+document.getElementById('select-serie').addEventListener('change',function(){
+  document.getElementById('next-serie-label').textContent='Série '+(parseInt(this.value,10)+1);
+});
+
+function renderTodaySummary(){
+  var today=todayISO();
+  var ts=sessions.filter(function(s){return s.date===today;});
+  var body=document.getElementById('today-summary-body');
+  body.innerHTML='';
+  if(!ts.length){body.innerHTML='<tr><td colspan="7" style="text-align:center;color:#a0a0b8;">Aucune séance aujourd\'hui</td></tr>';return;}
+  ts.forEach(function(s){
+    var bc=s.statut==='Terminée'?'badge-termine':'badge-cours';
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+s.id+'</td><td>'+s.poids+'kg</td><td>'+(s.series[0]||'&mdash;')+'</td><td>'+(s.series[1]||'&mdash;')+'</td><td>'+(s.series[2]||'&mdash;')+'</td><td>'+(s.series[3]||'&mdash;')+'</td><td><span class="badge '+bc+'">'+s.statut+'</span></td>';
+    body.appendChild(tr);
+  });
+}
+
+function renderSessionTab(){
+  var cur=getCurrentSession();
+  document.getElementById('no-session-card').style.display=cur?'none':'block';
+  document.getElementById('active-session-block').style.display=cur?'block':'none';
+  if(cur){
+    document.getElementById('cur-session-id').textContent=cur.id;
+    document.getElementById('cur-session-date').textContent=cur.date;
+    document.getElementById('cur-session-poids').textContent=cur.poids;
+    document.getElementById('input-poids').value=cur.poids;
+    updateNextSerieSelector(cur);
+  }
+  renderTodaySummary();
+}
+
+// ── PROGRESSION ───────────────────────────────────────────────────────────────
+function renderProgression(){
+  var sorted=sessions.slice().sort(function(a,b){return b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id));});
+  var body=document.getElementById('progression-body');
+  body.innerHTML='';
+  document.getElementById('progression-empty').style.display=sorted.length?'none':'block';
+  sorted.forEach(function(s){
+    var bc=s.statut==='Terminée'?'badge-termine':'badge-cours';
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+s.date+'</td><td>'+s.id+'</td><td>'+s.poids+'kg</td><td>'+(s.series[0]||'&mdash;')+'</td><td>'+(s.series[1]||'&mdash;')+'</td><td>'+(s.series[2]||'&mdash;')+'</td><td>'+(s.series[3]||'&mdash;')+'</td><td>'+(s.notes?s.notes.substring(0,20):'&mdash;')+'</td><td><span class="badge '+bc+'">'+s.statut+'</span></td><td><div class="row-actions"><button class="icon-btn" data-edit="'+s.id+'">&#9999;</button><button class="icon-btn" data-delete="'+s.id+'">&#128465;</button></div></td>';
+    body.appendChild(tr);
+  });
+  document.querySelectorAll('[data-edit]').forEach(function(b){b.addEventListener('click',function(){openEditModal(b.dataset.edit);});});
+  document.querySelectorAll('[data-delete]').forEach(function(b){b.addEventListener('click',function(){deleteSession(b.dataset.delete);});});
+  renderStats();
+  renderChart(sorted);
+}
+
+function renderStats(){
+  document.getElementById('stat-count').textContent=sessions.length;
+  var best=0;
+  sessions.forEach(function(s){var v=parseDuration(s.series[0]);if(v>best)best=v;});
+  document.getElementById('stat-best').textContent=best>0?fmtMMSS(best):'&mdash;';
+  var dates=sessions.map(function(s){return s.date;}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort();
+  document.getElementById('stat-last').textContent=dates.length?dates[dates.length-1]:'&mdash;';
+}
+
+async function deleteSession(id){
+  if(!confirm('Supprimer la séance '+id+' ?'))return;
+  try{
+    await api('DELETE','/api/sessions/'+id);
+    sessions=sessions.filter(function(s){return s.id!==id;});
+    renderProgression();renderSessionTab();
+    showToast('Séance supprimée');
+  }catch(e){showToast('Erreur : '+e.message,true);}
+}
+
+// ── EDIT MODAL ────────────────────────────────────────────────────────────────
+var modalOverlay=document.getElementById('modal-overlay');
+function openEditModal(id){
+  var s=sessions.find(function(x){return x.id===id;});
+  if(!s)return;
+  document.getElementById('edit-id').value=s.id;
+  document.getElementById('edit-date').value=s.date;
+  document.getElementById('edit-poids').value=s.poids;
+  document.getElementById('edit-s1').value=s.series[0]||'';
+  document.getElementById('edit-s2').value=s.series[1]||'';
+  document.getElementById('edit-s3').value=s.series[2]||'';
+  document.getElementById('edit-s4').value=s.series[3]||'';
+  document.getElementById('edit-statut').value=s.statut;
+  document.getElementById('edit-notes').value=s.notes||'';
+  modalOverlay.classList.add('show');
+}
+document.getElementById('btn-cancel-edit').addEventListener('click',function(){modalOverlay.classList.remove('show');});
+modalOverlay.addEventListener('click',function(e){if(e.target===modalOverlay)modalOverlay.classList.remove('show');});
+document.getElementById('btn-save-edit').addEventListener('click',async function(){
+  var id=document.getElementById('edit-id').value;
+  var payload={
+    date:document.getElementById('edit-date').value,
+    poids:parseInt(document.getElementById('edit-poids').value,10)||24,
+    series:[document.getElementById('edit-s1').value,document.getElementById('edit-s2').value,document.getElementById('edit-s3').value,document.getElementById('edit-s4').value],
+    statut:document.getElementById('edit-statut').value,
+    notes:document.getElementById('edit-notes').value
+  };
+  try{
+    var updated=await api('PUT','/api/sessions/'+id,payload);
+    var idx=sessions.findIndex(function(s){return s.id===id;});
+    if(idx>-1)sessions[idx]=updated;
+    modalOverlay.classList.remove('show');
+    renderProgression();renderSessionTab();
+    showToast('Séance mise à jour');
+  }catch(e){showToast('Erreur : '+e.message,true);}
+});
+
+// ── CHART ─────────────────────────────────────────────────────────────────────
+function renderChart(sortedDesc){
+  var canvas=document.getElementById('progress-chart');
+  var wrap=canvas.parentElement;
+  var dpr=window.devicePixelRatio||1;
+  var W=wrap.clientWidth-16,H=180;
+  canvas.style.width=W+'px';canvas.style.height=H+'px';
+  canvas.width=W*dpr;canvas.height=H*dpr;
+  var ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,W,H);
+  chartPoints=[];
+  var data=sortedDesc.slice().sort(function(a,b){return a.date.localeCompare(b.date);});
+  if(!data.length){ctx.fillStyle='#a0a0b8';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('Pas encore de données',W/2,H/2);return;}
+  var series=[{idx:0,color:'#f97316',label:'Série 1'},{idx:1,color:'#22c55e',label:'Série 2'},{idx:2,color:'#3b82f6',label:'Série 3'}];
+  var allV=[];data.forEach(function(s){series.forEach(function(ser){var v=parseDuration(s.series[ser.idx]);if(v>0)allV.push(v);});});
+  var maxV=allV.length?Math.max.apply(null,allV):60;
+  maxV=Math.ceil(maxV*1.15/10)*10||60;
+  var pL=38,pR=10,pT=14,pB=24,pW=W-pL-pR,pH=H-pT-pB,n=data.length,stepX=n>1?pW/(n-1):0;
+  ctx.strokeStyle='#33334f';ctx.lineWidth=1;ctx.font='10px sans-serif';ctx.fillStyle='#a0a0b8';ctx.textAlign='right';
+  for(var g=0;g<=4;g++){var yy=pT+pH-(pH*g/4),vv=Math.round(maxV*g/4);ctx.beginPath();ctx.moveTo(pL,yy);ctx.lineTo(pL+pW,yy);ctx.stroke();ctx.fillText(fmtMMSS(vv),pL-6,yy+3);}
+  ctx.textAlign='center';
+  data.forEach(function(s,i){if(n<=8||i%Math.ceil(n/8)===0||i===n-1){var x=pL+stepX*i;ctx.fillText(s.date.slice(5).replace('-','/'),x,H-6);}});
+  series.forEach(function(ser){
+    var pts=[];data.forEach(function(s,i){var v=parseDuration(s.series[ser.idx]);if(v>0){var x=pL+stepX*i,y=pT+pH-(pH*v/maxV);pts.push({x:x,y:y});chartPoints.push({x:x,y:y,color:ser.color,label:ser.label,date:s.date,display:fmtMMSS(v)});}});
+    if(!pts.length)return;
+    ctx.strokeStyle=ser.color;ctx.lineWidth=2.5;ctx.beginPath();
+    pts.forEach(function(p,i){if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.stroke();
+    ctx.fillStyle=ser.color;pts.forEach(function(p){ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fill();});
+  });
+}
+
+function setupChartHover(){
+  var canvas=document.getElementById('progress-chart');
+  var tip=document.getElementById('chart-tooltip');
+  function show(cx,cy){
+    var rect=canvas.getBoundingClientRect(),mx=cx-rect.left,my=cy-rect.top;
+    var near=null,minD=chartHoverRadius;
+    chartPoints.forEach(function(p){var d=Math.sqrt((p.x-mx)**2+(p.y-my)**2);if(d<minD){minD=d;near=p;}});
+    if(!near){tip.style.display='none';return;}
+    var same=chartPoints.filter(function(p){return Math.abs(p.x-near.x)<.5;});
+    var html='<div class="tt-date">'+near.date+'</div>';
+    same.forEach(function(p){html+='<div class="tt-row"><span class="tt-dot" style="background:'+p.color+';"></span>'+p.label+' : <b>'+p.display+'</b></div>';});
+    tip.innerHTML=html;tip.style.display='block';
+    var wR=canvas.parentElement.getBoundingClientRect();
+    var lft=near.x+12,top=near.y-10;
+    if(lft>wR.width-tip.offsetWidth-8)lft=near.x-tip.offsetWidth-12;
+    if(lft<4)lft=4;if(top<4)top=4;
+    tip.style.left=lft+'px';tip.style.top=top+'px';
+  }
+  canvas.addEventListener('mousemove',function(e){show(e.clientX,e.clientY);});
+  canvas.addEventListener('mouseleave',function(){tip.style.display='none';});
+  canvas.addEventListener('touchstart',function(e){if(e.touches[0])show(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  canvas.addEventListener('touchend',function(){tip.style.display='none';});
+}
+
+window.addEventListener('resize',function(){if(document.getElementById('panel-progression').classList.contains('active'))renderProgression();});
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+(async function(){
+  try{await loadSessions();}catch(e){console.error(e);}
+  updateTimerDisplay();
+  renderSessionTab();
+  renderProgression();
+  setupChartHover();
+})();
+
+})();
+</script>
+</body>
+</html>
